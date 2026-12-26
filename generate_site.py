@@ -11,6 +11,7 @@ from collections import defaultdict
 from link_checker import (
     BrokenCache,
     check_urls_parallel_status,
+    AGGREGATORS, role_key,
     is_manually_blocked_url,
     is_specific_job_url,
     normalize_url,
@@ -204,6 +205,19 @@ def _validate_all_links_live(*runs_lists):
     cache.save()
 
 _validate_all_links_live(runs, uiux_runs)
+
+def _one_card_per_role(runs_list):
+    """A mesma vaga chega por fontes diferentes: fica o link da empresa e, entre iguais, o mais antigo."""
+    jobs = [j for r in runs_list for j in r["jobs"]]
+    winners = {}
+    for j in sorted(jobs, key=lambda j: j["ats"] in AGGREGATORS):
+        winners.setdefault(role_key(j["company"], j["role"]), j)
+    for r in runs_list:
+        r["jobs"] = [j for j in r["jobs"] if winners[role_key(j["company"], j["role"])] is j]
+        r["novas"] = len(r["jobs"])
+
+_one_card_per_role(runs)
+_one_card_per_role(uiux_runs)
 
 all_jobs = []
 for run in runs:
@@ -563,6 +577,8 @@ async function toggleSubscribe() {{
       <a href="https://greenhouse.io" target="_blank">Greenhouse</a>
       <a href="https://jobs.lever.co" target="_blank">Lever</a>
       <a href="https://remotive.com" target="_blank">Remotive</a>
+      <a href="https://himalayas.app" target="_blank">Himalayas</a>
+      <a href="https://www.getonbrd.com" target="_blank">Get on Board</a>
       <a href="https://weworkremotely.com" target="_blank">We Work Remotely</a>
     </div>
     <div class="footer-col">

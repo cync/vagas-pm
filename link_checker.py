@@ -333,6 +333,14 @@ def check_urls_parallel(urls: list[str], max_workers: int = 15) -> dict[str, boo
     return {u: status == "dead" for u, status in check_urls_parallel_status(urls, max_workers).items()}
 
 
+AGGREGATORS = {"Himalayas", "Get on Board", "Remotive"}
+
+
+def role_key(company: str, role: str) -> tuple[str, str]:
+    """Identifica a mesma vaga vinda de fontes que escrevem nome e titulo de jeitos diferentes."""
+    return tuple(re.sub(r"\W+", "", text.lower()) for text in (company, role))
+
+
 def is_specific_job_url(url: str) -> bool:
     """Retorna True se a URL aponta para uma vaga específica (não página de empresa)."""
     if re.search(r"/jobs/\d+", url):
@@ -349,6 +357,10 @@ def is_specific_job_url(url: str) -> bool:
         return True  # Wellfound job slug
     if re.search(r"/jobs/[a-z0-9-]{10,}$", url):
         return True  # Remotive/Himalayas slug
+    if re.search(r"getonbrd\.com/jobs/[a-z0-9-]+/[a-z0-9-]{10,}$", url):
+        return True  # Get on Board redireciona para /jobs/<categoria>/<vaga>
+    if re.search(r"himalayas\.app/companies/[^/]+/jobs/[a-z0-9-]+", url):
+        return True  # Himalayas acrescenta ?utm_source=api
     if re.search(r"/o/[a-z0-9-]+$", url):
         return True  # Recruitee slug
     if re.search(r"/positions/\d+", url):

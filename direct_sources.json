@@ -66,5 +66,17 @@
   {"ats": "ashby", "company": "Ramp", "board": "ramp"},
   {"ats": "ashby", "company": "Replit", "board": "replit"},
   {"ats": "ashby", "company": "OpenAI", "board": "openai"},
-  {"ats": "ashby", "company": "Levels", "board": "levels"}
+  {"ats": "ashby", "company": "Levels", "board": "levels"},
+  {"ats": "greenhouse", "company": "Alpaca", "board": "alpaca"},
+  {"ats": "lever", "company": "Jobgether", "board": "jobgether"},
+  {"ats": "ashby", "company": "HireHangar", "board": "hirehangar"},
+  {"ats": "lever", "company": "IDT", "board": "idt"},
+  {"ats": "lever", "company": "Terrific", "board": "terrific-innovation"},
+  {"ats": "himalayas", "company": "Himalayas PM Brasil", "url": "https://himalayas.app/jobs/api/search?q=product+manager&country=BR"},
+  {"ats": "himalayas", "company": "Himalayas PM mundo", "url": "https://himalayas.app/jobs/api/search?q=product+manager&worldwide=true"},
+  {"ats": "himalayas", "company": "Himalayas design Brasil", "url": "https://himalayas.app/jobs/api/search?q=product+designer&country=BR"},
+  {"ats": "himalayas", "company": "Himalayas design mundo", "url": "https://himalayas.app/jobs/api/search?q=product+designer&worldwide=true"},
+  {"ats": "getonbrd", "company": "Get on Board product manager", "url": "https://www.getonbrd.com/api/v0/search/jobs?per_page=100&expand=%5B%22company%22%5D&query=product+manager"},
+  {"ats": "getonbrd", "company": "Get on Board product owner", "url": "https://www.getonbrd.com/api/v0/search/jobs?per_page=100&expand=%5B%22company%22%5D&query=product+owner"},
+  {"ats": "getonbrd", "company": "Get on Board designer", "url": "https://www.getonbrd.com/api/v0/search/jobs?per_page=100&expand=%5B%22company%22%5D&query=designer"}
 ]

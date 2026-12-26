@@ -11,7 +11,7 @@ from pathlib import Path
 
 from link_checker import (
     BrokenCache, check_urls_parallel_status, is_specific_job_url,
-    is_manually_blocked_url, normalize_url,
+    is_manually_blocked_url, normalize_url, AGGREGATORS, role_key,
 )
 
 if hasattr(sys.stdout, "reconfigure"):
@@ -164,6 +164,8 @@ def _source_display_name(source: dict) -> str:
         "greenhouse": "Greenhouse",
         "lever": "Lever",
         "remotive": "Remotive",
+        "himalayas": "Himalayas",
+        "getonbrd": "Get on Board",
         "wellfound": "Wellfound",
     }
     return labels.get(ats.lower(), ats or "Outro")
@@ -342,6 +344,41 @@ def _fetch_remotive(source: dict) -> list[dict]:
         ))
     return jobs
 
+def _fetch_himalayas(source: dict) -> list[dict]:
+    jobs = []
+    for page in (1, 2, 3):
+        data = _get_json(f"{source['url']}&sort=recent&page={page}")
+        for item in data.get("jobs", []):
+            jobs.append(_job(
+                item.get("companyName") or "Himalayas",
+                item.get("title", ""),
+                item.get("applicationLink", ""),
+                "Himalayas",
+                item.get("description", ""),
+                " | ".join(item.get("locationRestrictions") or []) or "Worldwide",
+                "remote",
+            ))
+    return jobs
+
+def _fetch_getonbrd(source: dict) -> list[dict]:
+    jobs = []
+    for item in _get_json(source["url"]).get("data", []):
+        attrs = item.get("attributes") or {}
+        if attrs.get("remote_modality") != "fully_remote":  # "remote_local" exige morar no pais
+            continue
+        countries = attrs.get("countries") or []
+        company = (((attrs.get("company") or {}).get("data") or {}).get("attributes") or {}).get("name")
+        jobs.append(_job(
+            company or "Get on Board",
+            attrs.get("title", ""),
+            (item.get("links") or {}).get("public_url", ""),
+            "Get on Board",
+            attrs.get("description", ""),
+            "Worldwide" if countries in ([], ["Remote"]) else " | ".join(countries),
+            "remote",
+        ))
+    return jobs
+
 def _extract_anchor_tags(page: str) -> list[tuple[str, str]]:
     anchors = []
     for match in re.finditer(r"<a\b([^>]*)>(.*?)</a>", page, flags=re.I | re.S):
@@ -397,6 +434,8 @@ FETCHERS = {
     "lever": _fetch_lever,
     "ashby": _fetch_ashby,
     "remotive": _fetch_remotive,
+    "himalayas": _fetch_himalayas,
+    "getonbrd": _fetch_getonbrd,
     "wellfound": _fetch_wellfound,
 }
 
@@ -445,6 +484,7 @@ def detect_ats(url: str) -> str:
     if "remotive.com"        in url: return "Remotive"
     if "wellfound.com"       in url: return "Wellfound"
     if "himalayas.app"       in url: return "Himalayas"
+    if "getonbrd.com"        in url: return "Get on Board"
     if "workable.com"        in url: return "Workable"
     return "Outro"
 
@@ -570,13 +610,14 @@ def merge_same_role(vagas: list[dict]) -> list[dict]:
     """A mesma vaga aberta em varias cidades vira um item so, com o link do Brasil quando houver."""
     groups = {}
     for v in vagas:
-        groups.setdefault((v["company"], v["role"]), []).append(v)
+        groups.setdefault(role_key(v["company"], v["role"]), []).append(v)
     merged = []
     for same in groups.values():
+        same = [v for v in same if v["ats"] not in AGGREGATORS] or same
         chosen = min(same, key=lambda v: not BRAZIL_RE.search(v["location"]))
-        if len(same) > 1:
-            places = ", ".join(dict.fromkeys(v["location"] for v in same))
-            chosen = {**chosen, "role": f'{chosen["role"]} ({places})'}
+        places = list(dict.fromkeys(v["location"] for v in same))
+        if len(places) > 1 and all(len(p) <= 30 for p in places):  # listas de paises nao cabem no titulo
+            chosen = {**chosen, "role": f'{chosen["role"]} ({", ".join(places)})'}
         merged.append(chosen)
     return merged
 
@@ -584,7 +625,7 @@ def merge_same_role(vagas: list[dict]) -> list[dict]:
 ATS_EMOJI = {
     "Lever": "🔷", "Ashby": "🔶", "Greenhouse": "🟢",
     "SmartRecruiters": "🔴", "WWR": "🟡",
-    "Remotive": "⚪", "Wellfound": "⚪", "Himalayas": "⚪", "Workable": "⚫", "Outro": "⚫",
+    "Remotive": "⚪", "Get on Board": "⚪", "Wellfound": "⚪", "Himalayas": "⚪", "Workable": "⚫", "Outro": "⚫",
 }
 ATS_LABEL = {
     "Ashby": "Ashby HQ", "WWR": "We Work Remotely",
@@ -627,7 +668,7 @@ def generate_markdown(vagas, prev_count, label="PM") -> str:
     if not vagas:
         lines.append("*Nenhuma vaga nova encontrada nesta execução.*")
     else:
-        ATS_ORDER = ["Lever", "Ashby", "Greenhouse", "SmartRecruiters", "WWR", "Remotive", "Wellfound", "Himalayas", "Workable", "Outro"]
+        ATS_ORDER = ["Lever", "Ashby", "Greenhouse", "SmartRecruiters", "WWR", "Remotive", "Wellfound", "Himalayas", "Get on Board", "Workable", "Outro"]
         for ats in ATS_ORDER:
             bucket = groups.get(ats, [])
             if not bucket:
