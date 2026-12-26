@@ -35,6 +35,20 @@ HEADERS = {
 MANUALLY_BLOCKED_URLS = {
     "https://jobs.lever.co/RyzLabs/6a182574-db22-48ca-8a17-7e66d14da5b5",
     "https://jobs.lever.co/oowlish/da056da7-5079-42cb-ab46-d7babc2dd8e1",
+    # Publicadas antes do filtro por local: presenciais, hibridas ou em outra cidade.
+    "https://jobs.lever.co/tryjeeves/83ca9734-ed23-47d0-8a79-2f3b9779a96c",  # Jeeves: Mexico City [hybrid]
+    "https://jobs.ashbyhq.com/oplabs/2efc00b0-0b5c-4d94-b842-c15acb62fbf2",  # OP Labs: New York | Relo available [Hybrid]
+    "https://jobs.ashbyhq.com/enter-ai/93c45e06-9506-4f2f-814a-f58f6cf72e40",  # Enter: São Paulo [OnSite]
+    "https://job-boards.greenhouse.io/ebanx/jobs/7991972003",  # EBANX: Curitiba or São Paulo | On-site []
+    "https://job-boards.greenhouse.io/ebanx/jobs/8219785003",  # EBANX: Curitiba | On-site []
+    "https://jobs.ashbyhq.com/Watershed/2a0d84f2-7d5d-406f-8c0a-322e16aaf959",  # Watershed: New York City [OnSite]
+    "https://job-boards.greenhouse.io/ebanx/jobs/8231902003",  # EBANX: Singapore | Hybrid []
+    "https://jobs.ashbyhq.com/watershed/bb7b1da5-1e38-48e8-a4d0-e3c8e32a8970",  # Watershed: San Francisco [OnSite]
+    "https://jobs.lever.co/shakacode/5e1d4093-aa3e-4683-ab61-7cc6a8978930",  # ShakaCode: Remote [hybrid]
+    "https://jobs.ashbyhq.com/Watershed/bb7b1da5-1e38-48e8-a4d0-e3c8e32a8970",  # Watershed: San Francisco [OnSite]
+    "https://job-boards.greenhouse.io/ebanx/jobs/8003746003",  # EBANX: Singapore []
+    "https://job-boards.greenhouse.io/ebanx/jobs/8029483003",  # EBANX: Singapore []
+    "https://jobs.ashbyhq.com/Watershed/d4b1e521-ac86-4b3d-b507-1cc494985618",  # Watershed: London []
 }
 
 VALIDATION_POLICY_VERSION = 2

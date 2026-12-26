@@ -172,7 +172,8 @@ def active_source_names() -> str:
     names = sorted({_source_display_name(source) for source in load_sources()})
     return ", ".join(names) if names else "fontes configuradas"
 
-def _job(company: str, role: str, url: str, ats: str, content: str = "", location: str = "") -> dict:
+def _job(company: str, role: str, url: str, ats: str, content: str = "", location: str = "",
+         workplace: str = "") -> dict:
     text = " ".join(p for p in [role, location, content] if p)
     return {
         "title": role,
@@ -181,6 +182,8 @@ def _job(company: str, role: str, url: str, ats: str, content: str = "", locatio
         "url": normalize_url(url),
         "ats": ats,
         "content": _strip_html(text),
+        "location": location,
+        "workplace": workplace,
     }
 
 def _accept_direct_job(job: dict) -> bool:
@@ -193,16 +196,33 @@ def _accept_direct_job(job: dict) -> bool:
         return False
     return bool(REMOTE_RE.search(text) or REGION_RE.search(text))
 
-LATAM_REMOTE_RE = re.compile(
-    r"\b(latam|latin america|brazil|brasil|south america|argentina|colombia|mexico|"
-    r"peru|chile)\b",
+ONSITE_RE = re.compile(r"\b(hybrid|h[ií]brido|on-?site|presencial)\b", re.I)
+REMOTE_MARK_RE = re.compile(r"\b(remote|remoto|anywhere|worldwide|wfa)\b", re.I)
+LATAM_PLACE_RE = re.compile(
+    r"\b(latam|latin america|south america|central america|americas|brazil|brasil|argentina|"
+    r"colombia|(?<!new )m[eé]xico|peru|chile|uruguay|s[aã]o paulo|rio de janeiro|curitiba|"
+    r"campinas|buenos aires|bogot[aá]|santiago|montevideo|lima)\b",
     re.I,
 )
+WORLDWIDE_RE = re.compile(r"\b(worldwide|anywhere|global)\b", re.I)
 NON_LATAM_LOCK_RE = re.compile(
     r"\b(us only|u\.s\. only|united states only|usa only|remote only\s*[•-]\s*(?:united states|usa|us|canada|india|europe)|"
     r"remote\s*[•-]\s*(?:united states|usa|us|canada|india)|must be based in (?:the )?(?:united states|usa|us|canada|india|europe))\b",
     re.I,
 )
+
+def _is_latam_remote(job: dict) -> bool:
+    """Decide pelos campos de local e modalidade; a descricao da vaga nao serve de prova."""
+    title, location = job.get("title", ""), job.get("location", "")
+    mode = job.get("workplace", "").lower().replace("-", "")
+    if mode in ("hybrid", "onsite") or ONSITE_RE.search(location):
+        return False
+    if mode != "remote" and not REMOTE_MARK_RE.search(f"{location} {title}"):
+        return False
+    # "Global" no titulo costuma ser o escopo do produto, por isso so vale no local.
+    return bool(
+        LATAM_PLACE_RE.search(location) or WORLDWIDE_RE.search(location) or LATAM_PLACE_RE.search(title)
+    )
 
 def _accept_latam_remote_pm_job(job: dict) -> bool:
     if is_manually_blocked_url(job.get("url", "")):
@@ -214,7 +234,7 @@ def _accept_latam_remote_pm_job(job: dict) -> bool:
         return False
     if NON_LATAM_LOCK_RE.search(text) or US_ONLY_RE.search(text):
         return False
-    return bool(REMOTE_RE.search(text) and LATAM_REMOTE_RE.search(text))
+    return _is_latam_remote(job)
 
 UIUX_KEYWORDS = re.compile(
     r'\bproduct\s+design(?:er)?\b|\bux\s*/?\s*ui\s+designer\b|\bui\s*/?\s*ux\s+designer\b|'
@@ -239,7 +259,7 @@ def _accept_latam_remote_uiux_job(job: dict) -> bool:
         return False
     if NON_LATAM_LOCK_RE.search(text) or US_ONLY_RE.search(text):
         return False
-    return bool(REMOTE_RE.search(text) and LATAM_REMOTE_RE.search(text))
+    return _is_latam_remote(job)
 
 def _fetch_greenhouse(source: dict) -> list[dict]:
     board = source["board"]
@@ -266,7 +286,7 @@ def _fetch_lever(source: dict) -> list[dict]:
     jobs = []
     for item in data if isinstance(data, list) else []:
         categories = item.get("categories") or {}
-        location = " ".join(str(v) for v in categories.values() if v)
+        location = " | ".join(categories.get("allLocations") or [categories.get("location") or ""])
         content = " ".join(
             _strip_html(section.get("content", ""))
             for section in item.get("lists", [])
@@ -279,6 +299,7 @@ def _fetch_lever(source: dict) -> list[dict]:
             "Lever",
             content,
             location,
+            item.get("workplaceType") or "",
         ))
     return jobs
 
@@ -288,7 +309,9 @@ def _fetch_ashby(source: dict) -> list[dict]:
     data = _get_json(url)
     jobs = []
     for item in data.get("jobs", []):
-        location = item.get("locationName") or item.get("location", "")
+        places = [item.get("locationName") or item.get("location", "")]
+        places += [x.get("location", "") for x in item.get("secondaryLocations") or []]
+        location = " | ".join(p for p in places if p)
         jobs.append(_job(
             source.get("company") or source["board"],
             item.get("title", ""),
@@ -296,6 +319,7 @@ def _fetch_ashby(source: dict) -> list[dict]:
             "Ashby",
             item.get("descriptionHtml") or item.get("descriptionPlain") or "",
             location,
+            item.get("workplaceType") or ("remote" if item.get("isRemote") else ""),
         ))
     return jobs
 
@@ -314,6 +338,7 @@ def _fetch_remotive(source: dict) -> list[dict]:
             "Remotive",
             item.get("description", ""),
             item.get("candidate_required_location", ""),
+            "remote",
         ))
     return jobs
 
