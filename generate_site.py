@@ -120,6 +120,23 @@ for r in uiux_runs:
     r["jobs"] = [j for j in r["jobs"] if _should_publish_candidate(j)]
     r["novas"] = len(r["jobs"])
 
+def _one_card_per_url(runs_list):
+    """Execucoes antigas gravaram o mesmo link varias vezes: fica a primeira, com o titulo mais completo."""
+    first = {}
+    for r in runs_list:  # em ordem de data
+        kept = []
+        for j in r["jobs"]:
+            seen = first.setdefault(j["url"], j)
+            if seen is j:
+                kept.append(j)
+            elif len(j["role"]) > len(seen["role"]):
+                seen.update(role=j["role"], region=j["region"])
+        r["jobs"] = kept
+        r["novas"] = len(kept)
+
+_one_card_per_url(runs)
+_one_card_per_url(uiux_runs)
+
 # ── Live re-validation: HTTP-check ALL remaining URLs ─────────────────────────
 def _validate_all_links_live(*runs_lists):
     """HTTP-check ALL remaining URLs across all run lists.

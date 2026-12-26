@@ -546,21 +546,15 @@ def extract_with_regex(raw_results: list[dict], keywords=PM_KEYWORDS, exclude=EX
         company = r.get("company") or extract_company_from_title(title, url)
         ats     = r.get("ats") or detect_ats(url)
 
+        # Titulo inteiro: "Senior PM - Credit" e "Senior PM - Payments" sao vagas diferentes.
         role = r.get("role") or title
-        for sep in [" – ", " - ", " | ", " at "]:
-            if sep in title:
-                parts = title.split(sep)
-                for part in parts:
-                    if keywords.search(part):
-                        role = part.strip()
-                        break
-                break
 
         vagas.append({
             "company": company,
             "role":    role,
             "url":     url,
             "ats":     ats,
+            "location": r.get("location", ""),
             "latam_friendly": bool(re.search(r'LATAM|Brazil|Brasil|remote.anywhere|anywhere', full_text, re.I)),
         })
     return vagas
@@ -569,6 +563,22 @@ def extract_vagas(raw_results: list[dict], keywords=PM_KEYWORDS, exclude=EXCLUDE
     result = extract_with_regex(raw_results, keywords, exclude)
     print(f"  ✅ Filtro local manteve {len(result)} vagas", flush=True)
     return result
+
+BRAZIL_RE = re.compile(r"\b(brazil|brasil|s[aã]o paulo|rio de janeiro|curitiba|campinas)\b", re.I)
+
+def merge_same_role(vagas: list[dict]) -> list[dict]:
+    """A mesma vaga aberta em varias cidades vira um item so, com o link do Brasil quando houver."""
+    groups = {}
+    for v in vagas:
+        groups.setdefault((v["company"], v["role"]), []).append(v)
+    merged = []
+    for same in groups.values():
+        chosen = min(same, key=lambda v: not BRAZIL_RE.search(v["location"]))
+        if len(same) > 1:
+            places = ", ".join(dict.fromkeys(v["location"] for v in same))
+            chosen = {**chosen, "role": f'{chosen["role"]} ({places})'}
+        merged.append(chosen)
+    return merged
 
 # ── Markdown ──────────────────────────────────────────────────────────────────
 ATS_EMOJI = {
@@ -750,12 +760,13 @@ def _run_role(role: dict, raw: list[dict] | None, history: set, prev_count: int)
     else:
         out_path = base
 
+    # Todos os links entram no historico, inclusive os que a fusao nao exibe.
+    history |= {v["url"] for v in new_vagas if v.get("url")}
+    new_vagas = merge_same_role(new_vagas)
+
     md = generate_markdown(new_vagas, prev_count, role["label"])
     out_path.write_text(md, encoding="utf-8")
     print(f"💾 Salvo: {out_path.name}", flush=True)
-
-    new_urls = {v["url"] for v in new_vagas if v.get("url")}
-    history |= new_urls
 
     return len(new_vagas)
 
