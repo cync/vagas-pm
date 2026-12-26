@@ -32,16 +32,15 @@ jobs:
         run: git pull --rebase origin main
 
       - name: Search jobs and regenerate site
-        env:
-          ONESIGNAL_APP_ID: ${{ secrets.ONESIGNAL_APP_ID }}
-          ONESIGNAL_REST_API_KEY: ${{ secrets.ONESIGNAL_REST_API_KEY }}
-        run: python search_and_generate.py
+        run: |
+          cp index.html "$RUNNER_TEMP/before.html"
+          python search_and_generate.py
 
       - name: Commit and push updates
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add vagas/*.md vagas/url_history.json index.html broken_links.json
+          git add vagas/*.md vagas/url_history.json vagas/locations.json index.html broken_links.json
           if git diff --cached --quiet; then
             echo "No generated changes to publish."
             exit 0
@@ -55,3 +54,10 @@ jobs:
             git pull --rebase origin main
           done
           git push origin HEAD:main
+
+      # depois do push: o alerta so sai se as vagas foram mesmo publicadas
+      - name: Send push alert for new jobs
+        env:
+          ONESIGNAL_APP_ID: ${{ secrets.ONESIGNAL_APP_ID }}
+          ONESIGNAL_REST_API_KEY: ${{ secrets.ONESIGNAL_REST_API_KEY }}
+        run: python notify.py "$RUNNER_TEMP/before.html" index.html

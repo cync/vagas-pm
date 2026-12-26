@@ -4,7 +4,7 @@ Gerador do site de vagas PM + UI/UX — Mastercard Design System
 Tipografia: Sofia Sans (substituto oficial do MarkForMC)
 """
 import re, json
-from datetime import datetime, timedelta, date
+from datetime import datetime, timedelta, date, timezone
 from pathlib import Path
 from collections import defaultdict
 
@@ -27,6 +27,51 @@ _LATAM_KEYWORDS  = {'LATAM','LATIN AMERICA','BRASIL','BRAZIL','SOUTH AMERICA',
                     'ARGENTINA','COLOMBIA','MEXICO','PERU','CHILE'}
 _EUROPE_KEYWORDS = {'EUROPA','EUROPE','EUROPEAN','EMEA','UK','GERMANY','FRANCE',
                     'SPAIN','NETHERLANDS','CET','CENTRAL EUROPEAN'}
+
+_LOCATIONS_FILE = VAGAS_DIR / "locations.json"
+LOCATIONS = json.loads(_LOCATIONS_FILE.read_text(encoding="utf-8")) if _LOCATIONS_FILE.exists() else {}
+_LATAM_PLACE_RE = re.compile(
+    r"latam|latin america|south america|central america|americas|bra[sz]il|argentina|colombia|"
+    r"(?<!new )m[eé]xico|peru|chile|uruguay|paraguay|bolivia|ecuador|venezuela|costa rica|panama|"
+    r"guatemala|honduras|nicaragua|el salvador|dominican republic|puerto rico|s[aã]o paulo|"
+    r"rio de janeiro|curitiba|campinas|buenos aires|bogot[aá]|santiago|montevideo|lima", re.I)
+_EUROPE_PLACE_RE = re.compile(r"\b(europe|emea|" + "|".join(k.lower() for k in _EUROPE_KEYWORDS) + r")\b", re.I)
+_WORLD_RE = re.compile(r"\b(worldwide|anywhere|global)\b", re.I)
+
+def _places(location):
+    return [p.strip() for p in location.split("|") if p.strip()]
+
+def region_for(location):
+    """LATAM quando a maioria dos locais da lista e da regiao; lista de muitos paises e global."""
+    places = _places(location)
+    if not places or _WORLD_RE.search(location):
+        return "global"
+    if sum(bool(_LATAM_PLACE_RE.search(p)) for p in places) * 2 > len(places):
+        return "latam"
+    return "europe" if all(_EUROPE_PLACE_RE.search(p) for p in places) else "global"
+
+def place_label(location):
+    if _WORLD_RE.search(location):
+        return "Mundo todo"
+    places = [p.replace("Brazil", "Brasil") for p in _places(location)]
+    if len(places) > 3:
+        if "Brasil" in places:
+            return f"Brasil + {len(places) - 1} locais"
+        return f"{places[0]}, {places[1]} + {len(places) - 2}"
+    text = ", ".join(places)
+    return text if len(text) <= 42 else text[:41] + "…"
+
+# 2. nome da plataforma
+_PLATFORM_BY_URL = {"lever.co": "Lever", "ashbyhq.com": "Ashby", "greenhouse.io": "Greenhouse",
+                    "gh_jid=": "Greenhouse", "himalayas.app": "Himalayas", "getonbrd.com": "Get on Board",
+                    "remotive.com": "Remotive", "workable.com": "Workable"}
+
+def platform_for(url, heading):
+    """Pelo link; os titulos das secoes antigas do Markdown nao sao confiaveis."""
+    for mark, name in _PLATFORM_BY_URL.items():
+        if mark in url:
+            return name
+    return heading if heading in _PLATFORM_BY_URL.values() else "Outros"
 
 def _infer_region(*parts):
     """Fallback: detect region from job title when no explicit section header is present."""
@@ -70,7 +115,7 @@ def parse_md_file(filepath, prefix="vagas_pm"):
             role = rm.group(2).strip()
             url = normalize_url(rm.group(3).strip())
             jobs.append({"company": rm.group(1).strip(), "role": role,
-                         "url": url, "ats": current_ats,
+                         "url": url, "ats": platform_for(url, current_ats),
                          "date": date_str, "exec": exec_n, "file": filepath.name,
                          "region": current_region or _infer_region(rm.group(1).strip(), role)})
             continue
@@ -82,16 +127,14 @@ def parse_md_file(filepath, prefix="vagas_pm"):
                 role = rm2.group(2).strip()
                 url = normalize_url(rm2.group(3).strip())
                 jobs.append({"company": co, "role": role,
-                             "url": url, "ats": current_ats,
+                             "url": url, "ats": platform_for(url, current_ats),
                              "date": date_str, "exec": exec_n, "file": filepath.name,
                              "region": current_region or _infer_region(co, role)})
     return {"date": date_str, "exec": exec_n, "file": filepath.name, "novas": novas, "jobs": jobs}
 
 runs = [r for f in _collect_files("vagas_pm_*.md") if (r := parse_md_file(f, "vagas_pm"))]
-if runs: runs[-1]["is_latest"] = True
 
 uiux_runs = [r for f in _collect_files("vagas_uiux_*.md") if (r := parse_md_file(f, "vagas_uiux"))]
-if uiux_runs: uiux_runs[-1]["is_latest"] = True
 
 _broken_path = SITE_DIR / "broken_links.json"
 
@@ -219,17 +262,17 @@ def _one_card_per_role(runs_list):
 _one_card_per_role(runs)
 _one_card_per_role(uiux_runs)
 
-all_jobs = []
-for run in runs:
-    for j in run["jobs"]:
-        j["is_latest"] = run.get("is_latest", False)
-        all_jobs.append(j)
+all_jobs = [j for run in runs for j in run["jobs"]]
+uiux_jobs = [j for run in uiux_runs for j in run["jobs"]]
 
-uiux_jobs = []
-for run in uiux_runs:
-    for j in run["jobs"]:
-        j["is_latest"] = run.get("is_latest", False)
-        uiux_jobs.append(j)
+# "nova" vale por 48 horas (hoje e ontem, no horario de Brasilia), mesmo que uma busca nao ache nada.
+_NEW_SINCE = (datetime.now(timezone(timedelta(hours=-3))) - timedelta(days=1)).date().isoformat()
+for j in all_jobs + uiux_jobs:
+    j["is_latest"] = j["date"] >= _NEW_SINCE
+    location = LOCATIONS.get(j["url"], "")
+    j["place"] = place_label(location)
+    if location:
+        j["region"] = region_for(location)
 
 today      = date.today()
 today_iso  = today.isoformat()
@@ -275,7 +318,6 @@ latam_jobs_json  = _script_json(latam_jobs)
 europe_jobs_json = _script_json(europe_jobs)
 global_jobs_json = _script_json(global_jobs)
 uiux_jobs_json   = _script_json(uiux_jobs)
-runs_json        = _script_json(runs)
 tw_iso           = this_week.isoformat()
 lw_iso           = last_week.isoformat()
 
@@ -290,7 +332,13 @@ html = f"""<!DOCTYPE html>
 <meta property="og:description" content="Vagas remotas de PM e UI/UX para LATAM, Brasil e internacional. Atualizado diariamente.">
 <meta property="og:url" content="https://cync.github.io/vagas-pm/">
 <meta property="og:type" content="website">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="https://cync.github.io/vagas-pm/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="twitter:image" content="https://cync.github.io/vagas-pm/og.png">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Jobs Internacional">
 <meta name="twitter:description" content="Vagas remotas curadas por Felipe Saraiva.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -393,6 +441,7 @@ main {{ max-width:1040px; margin:0 auto; padding:40px 24px 80px; }}
 .job-tags {{ display:flex; align-items:center; gap:6px; margin-top:4px; flex-wrap:wrap; }}
 .ats-tag {{ font-size:11px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; background:rgba(20,20,19,.06); border-radius:var(--r-pill); padding:3px 9px; color:var(--ink); }}
 .date-tag {{ font-size:11px; color:var(--ink); }}
+.place-tag {{ font-size:11px; font-weight:700; color:var(--clay); }}
 .new-badge {{ font-size:11px; font-weight:500; background:var(--arc-org); color:var(--white); border-radius:var(--r-pill); padding:2px 8px; }}
 .apply-btn {{ display:inline-flex; align-items:center; gap:4px; text-decoration:none; background:transparent; border:1.5px solid var(--arc-org); border-radius:var(--r-btn); padding:8px 18px; font-family:inherit; font-size:13px; font-weight:500; color:var(--arc-org); transition:background .15s,color .15s; white-space:nowrap; flex-shrink:0; }}
 .apply-btn:hover {{ background:var(--arc-org); color:var(--white); }}
@@ -599,7 +648,6 @@ const LATAM_JOBS  = {latam_jobs_json};
 const EUROPE_JOBS = {europe_jobs_json};
 const GLOBAL_JOBS = {global_jobs_json};
 const UIUX_JOBS   = {uiux_jobs_json};
-const RUNS        = {runs_json};
 const GENERATED_AT = '{generated_at_iso}';
 
 const PM_TOTALS   = {{ total: {total_jobs},  today: {latest_count} }};
@@ -704,7 +752,7 @@ function applyFilter() {{
     if (onlyNew && !j.is_latest) return false;
     if (activePlatform !== 'Todas' && j.ats !== activePlatform) return false;
     if (activeWeek && weekBucket(j.date) !== activeWeek) return false;
-    if (q && (j.company+' '+j.role+' '+j.ats).toLowerCase().indexOf(q)===-1) return false;
+    if (q && (j.company+' '+j.role+' '+j.ats+' '+j.place).toLowerCase().indexOf(q)===-1) return false;
     return true;
   }});
 
@@ -771,7 +819,7 @@ function jobCard(j) {{
     +'<div class="job-meta">'
     +'<div class="job-company">'+esc(j.company)+'</div>'
     +'<div class="job-role">'+esc(j.role)+'</div>'
-    +'<div class="job-tags"><span class="ats-tag">'+esc(j.ats)+'</span><span class="date-tag">'+fmtDate(j.date)+'</span>'+newBadge+'</div>'
+    +'<div class="job-tags"><span class="ats-tag">'+esc(j.ats)+'</span>'+(j.place?'<span class="place-tag">&#x1F4CD; '+esc(j.place)+'</span>':'')+'<span class="date-tag">'+fmtDate(j.date)+'</span>'+newBadge+'</div>'
     +'</div>'
     +'<a class="apply-btn" href="'+esc(j.url)+'" target="_blank" rel="noopener">Ver vaga</a>'
     +'</div>';

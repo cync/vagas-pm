@@ -51,6 +51,13 @@ def save_history(history: set):
     )
 
 # ── Validação de links ─────────────────────────────────────────────────────────
+def remember_locations(jobs: list[dict] | None):
+    """Guarda onde cada vaga aceita candidatos; a tabela Markdown nao tem essa coluna."""
+    path = VAGAS_DIR / "locations.json"
+    known = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    known.update({j["url"]: j["location"] for j in jobs or [] if j.get("location")})
+    path.write_text(json.dumps(known, indent=1, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8")
+
 def filter_live_vagas(vagas: list[dict]) -> list[dict]:
     """Mantem apenas vagas com link confirmado como aberto."""
     from datetime import date as _date
@@ -845,6 +852,7 @@ def main():
         print(f"🔍 Buscando vagas {role['label']}...", flush=True)
         # Reuse the PM probe fetch above instead of searching twice.
         raw = probe if i == 0 else search_all(role["accept"])
+        remember_locations(raw)
         total_new += _run_role(role, raw, history, prev_count)
 
     save_history(history)
