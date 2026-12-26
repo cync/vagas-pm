@@ -877,6 +877,7 @@ applyFilter();
   }});
 }})();
 </script>
+<!-- Cloudflare Web Analytics --><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{{"token": "d571219b222e47088468ce4dcc5beff7"}}'></script>
 </body>
 </html>
 """

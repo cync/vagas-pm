@@ -49,6 +49,17 @@ MANUALLY_BLOCKED_URLS = {
     "https://job-boards.greenhouse.io/ebanx/jobs/8003746003",  # EBANX: Singapore []
     "https://job-boards.greenhouse.io/ebanx/jobs/8029483003",  # EBANX: Singapore []
     "https://jobs.ashbyhq.com/Watershed/d4b1e521-ac86-4b3d-b507-1cc494985618",  # Watershed: London []
+    # Duvidosas: remoto ligado a outro pais, ou LatAm sem confirmar que e remoto.
+    "https://jobs.lever.co/insiderone/bb87ae79-f8d0-43ec-b84e-f0d54ed5006c",  # Insider One
+    "https://jobs.lever.co/decilegroup/7819b869-34a0-4455-9fcb-b5cf686bb76d",  # Decile Group
+    "https://jobs.lever.co/insiderone/0ac29396-b964-4725-878c-6bac813280d6",  # Insider One
+    "https://jobs.ashbyhq.com/workos/5550ddd5-c3eb-459a-aa4d-8b1216346d88",  # WorkOS
+    "https://jobs.ashbyhq.com/tremendous/bbbcafdd-01b6-47f9-b839-1b2bf518f67e",  # Tremendous
+    "https://jobs.ashbyhq.com/fin/8606e7cd-11ae-4b45-aca7-22ac19209f55",  # Fin
+    "https://jobs.ashbyhq.com/monarchmoney/827aa0b5-9b7b-4527-974d-a1984c539612",  # Monarch Money
+    "https://jobs.ashbyhq.com/sekai/534298cc-7123-4062-b2d0-061c41ff319f",  # Sekai
+    "https://job-boards.greenhouse.io/bees/jobs/8135683002",  # BEES (AB InBev)
+    "https://job-boards.greenhouse.io/bees/jobs/8903671002",  # BEES
 }
 
 VALIDATION_POLICY_VERSION = 2
