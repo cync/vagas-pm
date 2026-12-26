@@ -606,8 +606,9 @@ def generate_markdown(vagas, prev_count, label="PM") -> str:
                 "|---------|-------|------|",
             ]
             for v in bucket:
-                company = v.get("company", "?").replace("|", "\\|")
-                role    = v.get("role",    "?").replace("|", "\\|")
+                # Sem "|" nem quebra de linha: um titulo de terceiro nao pode forjar coluna ou linha.
+                company = " ".join(v.get("company", "?").replace("|", "/").split())
+                role    = " ".join(v.get("role",    "?").replace("|", "/").split())
                 url     = v.get("url",     "#")
                 lines.append(f"| **{company}** | {role} | [Ver vaga]({url}) |")
             lines.append("")

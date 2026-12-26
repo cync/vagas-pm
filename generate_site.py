@@ -100,6 +100,8 @@ _broken_recheck_cutoff = date.today() - timedelta(days=14)
 
 def _should_publish_candidate(job):
     url = job.get("url", "")
+    if not url.startswith("https://"):  # barra javascript:, data: etc. no href
+        return False
     if is_manually_blocked_url(url):
         return False
     if not is_specific_job_url(url):
@@ -233,12 +235,16 @@ else:
     latest_search_count = 0
 now_str        = datetime.now(_BRT).strftime("%d %b %Y · %H:%M")
 generated_at_iso = datetime.now(_BRT).isoformat()
-jobs_json        = json.dumps(visible_pm_jobs, ensure_ascii=False)
-latam_jobs_json  = json.dumps(latam_jobs, ensure_ascii=False)
-europe_jobs_json = json.dumps(europe_jobs,ensure_ascii=False)
-global_jobs_json = json.dumps(global_jobs,ensure_ascii=False)
-uiux_jobs_json   = json.dumps(uiux_jobs,  ensure_ascii=False)
-runs_json        = json.dumps(runs,        ensure_ascii=False)
+def _script_json(data):
+    """JSON para dentro de <script>: sem "<", um "</script>" nos dados nao fecha a tag."""
+    return json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
+
+jobs_json        = _script_json(visible_pm_jobs)
+latam_jobs_json  = _script_json(latam_jobs)
+europe_jobs_json = _script_json(europe_jobs)
+global_jobs_json = _script_json(global_jobs)
+uiux_jobs_json   = _script_json(uiux_jobs)
+runs_json        = _script_json(runs)
 tw_iso           = this_week.isoformat()
 lw_iso           = last_week.isoformat()
 
@@ -621,9 +627,12 @@ const LW = '{lw_iso}';
 function weekStart(s) {{ const d=new Date(s+'T12:00:00'); d.setDate(d.getDate()-((d.getDay()+6)%7)); return d.toISOString().slice(0,10); }}
 function weekBucket(s) {{ const ws=weekStart(s); if(ws>=TW) return 'this_week'; if(ws>=LW) return 'last_week'; return 'earlier'; }}
 
+// Empresa, cargo, plataforma e URL vem de terceiros: escapar antes de montar HTML.
+function esc(s) {{ return String(s).replace(/[&<>"']/g, c=>({{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}})[c]); }}
+
 function buildPills(jobs) {{
   const atsList=[...new Set(jobs.map(j=>j.ats))].sort();
-  document.getElementById('platform-pills').innerHTML=['Todas',...atsList].map(function(a){{return '<button class="pp'+(a==='Todas'?' active':'')+'" data-p="'+a+'" onclick="setPlatform(this.dataset.p)">'+a+'</button>';}}).join('');
+  document.getElementById('platform-pills').innerHTML=['Todas',...atsList].map(function(a){{return '<button class="pp'+(a==='Todas'?' active':'')+'" data-p="'+esc(a)+'" onclick="setPlatform(this.dataset.p)">'+esc(a)+'</button>';}}).join('');
 }}
 buildPills(ALL_JOBS);
 
@@ -725,13 +734,13 @@ function jobCard(j) {{
   const ini=initials(j.company);
   const newBadge=j.is_latest?'<span class="new-badge">nova</span>':'';
   return '<div class="job-card">'
-    +'<div class="job-avatar" style="background:'+bg+';color:'+fg+'">'+ini+'</div>'
+    +'<div class="job-avatar" style="background:'+bg+';color:'+fg+'">'+esc(ini)+'</div>'
     +'<div class="job-meta">'
-    +'<div class="job-company">'+j.company+'</div>'
-    +'<div class="job-role">'+j.role+'</div>'
-    +'<div class="job-tags"><span class="ats-tag">'+j.ats+'</span><span class="date-tag">'+fmtDate(j.date)+'</span>'+newBadge+'</div>'
+    +'<div class="job-company">'+esc(j.company)+'</div>'
+    +'<div class="job-role">'+esc(j.role)+'</div>'
+    +'<div class="job-tags"><span class="ats-tag">'+esc(j.ats)+'</span><span class="date-tag">'+fmtDate(j.date)+'</span>'+newBadge+'</div>'
     +'</div>'
-    +'<a class="apply-btn" href="'+j.url+'" target="_blank" rel="noopener">Ver vaga</a>'
+    +'<a class="apply-btn" href="'+esc(j.url)+'" target="_blank" rel="noopener">Ver vaga</a>'
     +'</div>';
 }}
 
