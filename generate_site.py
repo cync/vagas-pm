@@ -431,13 +431,13 @@ main {{ max-width:1040px; margin:0 auto; padding:40px 24px 80px; }}
 
 /* JOB CARDS */
 .jobs-list {{ display:flex; flex-direction:column; gap:0; background:var(--white); border-radius:var(--r-card); overflow:hidden; box-shadow:var(--shadow-1); }}
-.job-card {{ display:grid; grid-template-columns:44px 1fr auto; gap:0 16px; align-items:center; padding:16px 24px; border-bottom:1px solid rgba(20,20,19,.07); transition:background .15s; }}
+.job-card {{ display:grid; grid-template-columns:44px 1fr auto; gap:0 16px; align-items:center; position:relative; padding:16px 24px; border-bottom:1px solid rgba(20,20,19,.07); transition:background .15s; }}
 .job-card:last-child {{ border-bottom:none; }}
 .job-card:hover {{ background:var(--canvas); }}
 .job-avatar {{ width:44px; height:44px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:500; flex-shrink:0; }}
 .job-meta {{ display:flex; flex-direction:column; gap:3px; min-width:0; }}
-.job-company {{ font-size:15px; font-weight:500; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }}
-.job-role {{ font-size:13px; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }}
+.job-role {{ font-size:15px; font-weight:500; line-height:1.35; color:var(--ink); overflow-wrap:anywhere; }}
+.job-company {{ font-size:13px; color:var(--slate); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }}
 .job-tags {{ display:flex; align-items:center; gap:6px; margin-top:4px; flex-wrap:wrap; }}
 .ats-tag {{ font-size:11px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; background:rgba(20,20,19,.06); border-radius:var(--r-pill); padding:3px 9px; color:var(--ink); }}
 .date-tag {{ font-size:11px; color:var(--ink); }}
@@ -445,6 +445,9 @@ main {{ max-width:1040px; margin:0 auto; padding:40px 24px 80px; }}
 .new-badge {{ font-size:11px; font-weight:500; background:var(--arc-org); color:var(--white); border-radius:var(--r-pill); padding:2px 8px; }}
 .apply-btn {{ display:inline-flex; align-items:center; gap:4px; text-decoration:none; background:transparent; border:1.5px solid var(--arc-org); border-radius:var(--r-btn); padding:8px 18px; font-family:inherit; font-size:13px; font-weight:500; color:var(--arc-org); transition:background .15s,color .15s; white-space:nowrap; flex-shrink:0; }}
 .apply-btn:hover {{ background:var(--arc-org); color:var(--white); }}
+.apply-btn::after {{ content:''; position:absolute; inset:0; }}
+.job-card.seen .job-role {{ color:var(--slate); font-weight:450; }}
+.job-card.seen .job-avatar {{ opacity:.45; }}
 
 /* EMPTY STATE */
 .empty-state {{ text-align:center; padding:64px 24px; color:var(--ink); }}
@@ -476,32 +479,31 @@ footer {{ background:var(--ink); color:var(--dust); padding:48px 48px 56px; }}
   .tab-bar {{ padding:0 16px; overflow-x:auto; flex-wrap:nowrap; scrollbar-width:none; }}
   .tab-bar::-webkit-scrollbar {{ display:none; }}
   .tab-btn {{ flex-shrink:0; padding:12px 14px; font-size:13px; gap:6px; }}
-  header {{ flex-direction:column; align-items:flex-start; padding:0 20px; gap:0; min-height:unset; }}
-  .header-brand {{ padding:18px 0 10px; gap:14px; }}
+  header {{ flex-wrap:nowrap; padding:0 16px; gap:12px; min-height:unset; }}
+  .header-brand {{ padding:12px 0; gap:14px; }}
   .brand-copy h1 {{ font-size:18px; line-height:22px; }}
   .brand-copy p {{ font-size:12px; }}
-  .linkedin-brand {{ font-size:11px; }}
-  .header-right {{ padding:0 0 14px; gap:8px; width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch; scrollbar-width:none; flex-wrap:nowrap; }}
-  .header-right::-webkit-scrollbar {{ display:none; }}
-  .stat-pair {{ flex-shrink:0; }}
-  .personal-link {{ display:none; }}
+  .header-right {{ padding:0; flex-shrink:0; }}
+  .linkedin-brand, .stat-pair, .personal-link, .count-pill {{ display:none; }}
   .subscribe-btn {{ font-size:12px; padding:6px 14px; flex-shrink:0; }}
   .controls {{ padding:10px 16px; gap:8px; }}
   .search-wrap {{ min-width:100%; order:-1; }}
-  .platform-pills {{ overflow-x:auto; flex-wrap:nowrap; -webkit-overflow-scrolling:touch; scrollbar-width:none; padding-bottom:2px; }}
+  .search-wrap input {{ font-size:16px; }}
+  .platform-pills {{ flex:1; min-width:0; overflow-x:auto; flex-wrap:nowrap; -webkit-overflow-scrolling:touch; scrollbar-width:none; padding-bottom:2px; }}
   .platform-pills::-webkit-scrollbar {{ display:none; }}
   .pp {{ flex-shrink:0; font-size:12px; padding:6px 12px; }}
   .toggle-new {{ font-size:12px; padding:6px 12px; }}
-  .count-pill {{ font-size:12px; }}
-  .week-nav {{ flex-wrap:nowrap; overflow-x:auto; -webkit-overflow-scrolling:touch; scrollbar-width:none; padding-bottom:4px; margin-bottom:20px; }}
+  .week-nav {{ flex-wrap:nowrap; overflow-x:auto; -webkit-overflow-scrolling:touch; scrollbar-width:none; padding-bottom:4px; margin-bottom:12px; }}
   .week-nav::-webkit-scrollbar {{ display:none; }}
   .week-btn {{ flex-shrink:0; padding:8px 18px; font-size:13px; }}
   .section-title {{ font-size:22px; }}
-  .job-card {{ grid-template-columns:36px 1fr; gap:0 12px; padding:14px 16px; row-gap:8px; }}
+  .job-card {{ grid-template-columns:36px 1fr auto; gap:0 12px; padding:14px 16px; }}
+  .ats-tag, .orbit-line {{ display:none; }}
+  .section-header {{ margin-bottom:10px; }}
   .job-avatar {{ width:36px; height:36px; border-radius:8px; font-size:12px; }}
-  .apply-btn {{ grid-column:1/-1; justify-content:center; padding:10px 18px; font-size:13px; }}
-  .job-company {{ font-size:14px; }}
-  main {{ padding:20px 12px 60px; }}
+  .apply-btn, .apply-btn:hover {{ font-size:0; border:none; padding:0; background:transparent; color:var(--arc-org); }}
+  .apply-btn::before {{ content:'\\203A'; font-size:26px; line-height:1; }}
+  main {{ padding:12px 12px 60px; }}
   footer {{ padding:32px 20px 40px; }}
   .footer-headline {{ font-size:20px; margin-bottom:24px; }}
   .footer-grid {{ grid-template-columns:1fr 1fr; gap:24px; }}
@@ -609,7 +611,7 @@ async function toggleSubscribe() {{
 
 <main>
   <div class="week-nav" id="week-nav"></div>
-  <div id="content"></div>
+  <div id="content" onclick="markSeen(event)" onauxclick="markSeen(event)"></div>
 </main>
 
 <footer>
@@ -767,7 +769,7 @@ function applyFilter() {{
     {{key:'this_week',label:'Esta semana',cnt:twN}},
     {{key:'last_week',label:'Semana passada',cnt:lwN}},
     {{key:'earlier',label:'Anteriores',cnt:olN}},
-  ].map(function(n) {{
+  ].filter(function(n) {{ return n.cnt || activeWeek===n.key; }}).map(function(n) {{
     return '<button class="week-btn'+(activeWeek===n.key?' active':'')+'" data-w="'+n.key+'" onclick="setWeek(this.dataset.w)">'+n.label+' <span class="cnt">('+n.cnt+')</span></button>';
   }}).join('') + (activeWeek ? '<button class="week-btn" onclick="setWeek(null)">x Ver tudo</button>' : '');
   document.getElementById('week-nav').innerHTML = weekBtns;
@@ -793,7 +795,7 @@ function applyFilter() {{
     if(!jobs||!jobs.length) return;
     jobs.sort(function(a,b) {{ return b.date.localeCompare(a.date)||b.exec.localeCompare(a.exec); }});
     const lbl=labels[bk];
-    html+='<div class="week-section"><div class="section-header"><div class="section-title">'+lbl.title+'</div>'+(lbl.range?'<div class="section-range">'+lbl.range+'</div>':'')+'</div><div class="orbit-line"></div>';
+    html+='<div class="week-section"><div class="section-header"><div class="section-title">'+lbl.title+'</div>'+'<div class="section-range">'+(lbl.range?lbl.range+' · ':'')+jobs.length+(jobs.length===1?' vaga':' vagas')+'</div>'+'</div><div class="orbit-line"></div>';
     if(bk==='earlier') {{
       const byM={{}};
       jobs.forEach(function(j) {{ const mk=monthKeyPT(j.date); if(!byM[mk]) byM[mk]=[]; byM[mk].push(j); }});
@@ -809,19 +811,29 @@ function applyFilter() {{
   document.getElementById('content').innerHTML=html;
 }}
 
+let SEEN = new Set();
+try {{ SEEN = new Set(JSON.parse(localStorage.getItem('vagas-vistas') || '[]')); }} catch (e) {{}}
+function markSeen(e) {{
+  const a = e.target.closest('.apply-btn');
+  if (!a || e.button > 1) return;  // botao direito so abre o menu
+  SEEN.add(a.getAttribute('href'));
+  try {{ localStorage.setItem('vagas-vistas', JSON.stringify([...SEEN].slice(-500))); }} catch (err) {{}}
+  a.closest('.job-card').classList.add('seen');
+}}
+
 function jobCard(j) {{
   const colors=avatarColor(j.company);
   const bg=colors[0], fg=colors[1];
   const ini=initials(j.company);
   const newBadge=j.is_latest?'<span class="new-badge">nova</span>':'';
-  return '<div class="job-card">'
+  return '<div class="job-card'+(SEEN.has(j.url)?' seen':'')+'">'
     +'<div class="job-avatar" style="background:'+bg+';color:'+fg+'">'+esc(ini)+'</div>'
     +'<div class="job-meta">'
-    +'<div class="job-company">'+esc(j.company)+'</div>'
     +'<div class="job-role">'+esc(j.role)+'</div>'
-    +'<div class="job-tags"><span class="ats-tag">'+esc(j.ats)+'</span>'+(j.place?'<span class="place-tag">&#x1F4CD; '+esc(j.place)+'</span>':'')+'<span class="date-tag">'+fmtDate(j.date)+'</span>'+newBadge+'</div>'
+    +'<div class="job-company">'+esc(j.company)+'</div>'
+    +'<div class="job-tags"><span class="ats-tag">'+esc(j.ats)+'</span>'+(j.place?'<span class="place-tag">&#x1F4CD; '+esc(j.place)+'</span>':'')+'<span class="date-tag">'+(j.date.slice(0,4)===TW.slice(0,4)?fmtDate(j.date).slice(0,-5):fmtDate(j.date))+'</span>'+newBadge+'</div>'
     +'</div>'
-    +'<a class="apply-btn" href="'+esc(j.url)+'" target="_blank" rel="noopener">Ver vaga</a>'
+    +'<a class="apply-btn" href="'+esc(j.url)+'" target="_blank" rel="noopener" aria-label="Ver vaga: '+esc(j.role)+', '+esc(j.company)+'">Ver vaga</a>'
     +'</div>';
 }}
 
