@@ -31,7 +31,7 @@ O site exibe todas as execuções históricas, organizadas por data, com filtros
 O pipeline roda automaticamente na nuvem, sem precisar do computador ligado:
 
 ```
-GitHub Actions (cron 06:00 e 15:00 BRT)
+Cron da Cloudflare → GitHub Actions
        ↓
 search_and_generate.py
        ↓
@@ -50,10 +50,12 @@ git commit + push → GitHub Pages atualizado
 
 ### Agendamento
 
+O agendamento fica no Worker `vagas-pm-cron` (Cloudflare), que dispara o workflow pela API do GitHub. O token do Worker precisa da permissão **Actions: Read and write** neste repositório; se ele expirar, as buscas param.
+
 | Horário BRT | Horário UTC | Dias |
 |---|---|---|
-| 06:00 | 09:00 | Segunda a sábado |
-| 18:00 | 21:00 | Segunda a sábado |
+| 06:17 | 09:17 | Todos os dias |
+| 18:17 | 21:17 | Todos os dias |
 
 Para rodar fora do agendamento: **Actions → "Vagas PM – Busca automática" → Run workflow**
 
@@ -65,7 +67,7 @@ Para rodar fora do agendamento: **Actions → "Vagas PM – Busca automática" �
 vagas-pm/
 ├── .github/
 │   └── workflows/
-│       └── vagas-pm.yml        ← workflow GitHub Actions (cron 2×/dia)
+│       └── vagas-pm.yml        ← workflow GitHub Actions (disparado 2×/dia)
 ├── vagas/
 │   ├── vagas_pm_YYYY-MM-DD.md  ← arquivos diários de vagas
 │   └── url_history.json        ← histórico de URLs para deduplicação
@@ -121,7 +123,7 @@ git push
 | Extração | Filtro local determinístico |
 | Geração HTML | Python puro (sem frameworks) |
 | Hospedagem | GitHub Pages (branch `main`) |
-| Automação | GitHub Actions (cron) |
+| Automação | Cron da Cloudflare + GitHub Actions |
 | Deduplicação | `url_history.json` com todas as URLs já encontradas |
 
 ---

@@ -1,14 +1,8 @@
 name: Vagas PM - automatic search
 
 on:
-  schedule:
-    # Daily runs in BRT (UTC-3), kept away from minute 0 to avoid scheduler drops.
-    # 06:17 BRT = 09:17 UTC
-    - cron: "17 9 * * *"
-    # 07:47 BRT = 10:47 UTC, fallback if the first run is delayed or dropped
-    - cron: "47 10 * * *"
-    # 18:23 BRT = 21:23 UTC
-    - cron: "23 21 * * *"
+  # Scheduled outside GitHub: the Cloudflare Worker "vagas-pm-cron" dispatches
+  # this workflow daily at 06:17 and 18:17 BRT (09:17 and 21:17 UTC).
   workflow_dispatch:
 
 permissions:
